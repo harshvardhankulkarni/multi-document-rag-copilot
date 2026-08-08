@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Document RAG Copilot - Architecture</title>
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --accent-1: #6c63ff;
+    --accent-2: #00d4aa;
+    --text: #e6e6f0;
+    --muted: #9aa0b4;
+    --border: #232333;
+    --node-bg: #131320;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 40px 16px 60px;
+  }
+  .container { max-width: 940px; width: 100%; }
+  header { text-align: center; padding-bottom: 32px; }
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    margin-bottom: 8px;
+    background: linear-gradient(90deg, var(--accent-1), var(--accent-2));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .subtitle { color: var(--muted); font-size: 14px; }
+  .diagram {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+    margin-top: 24px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .swatch { display: inline-block; width: 12px; height: 4px; border-radius: 2px; }
+  .swatch.a { background: var(--accent-1); }
+  .swatch.b { background: var(--accent-2); }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 28px;
+  }
+  .node rect { fill: var(--node-bg); stroke: var(--border); stroke-width: 1.5; }
+  .node .label { fill: var(--text); font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; }
+  .node .sub { fill: var(--muted); font-family: 'Inter', sans-serif; font-size: 10.5px; }
+  .step-rect {
+    fill: none;
+    stroke: url(#grad);
+    stroke-width: 2;
+    rx: 14;
+  }
+  .arrow { stroke: #3a3a52; stroke-width: 2; fill: none; marker-end: url(#arrowhead); }
+  .arrow.hot { stroke: url(#grad); }
+  .query-line { stroke: var(--accent-2); stroke-width: 2; stroke-dasharray: 6 5; fill: none; marker-end: url(#arrowheadHot); }
+  .input { stroke: var(--border); }
+  .outline { stroke: url(#grad); stroke-width: 2; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>Multi-Document RAG Copilot</h1>
+    <div class="subtitle">Documents to cited answers. Pipeline overview.</div>
+  </header>
+
+  <svg class="diagram" viewBox="0 0 940 640" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="RAG pipeline architecture diagram">
+    <defs>
+      <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6c63ff"/>
+        <stop offset="100%" stop-color="#00d4aa"/>
+      </linearGradient>
+      <marker id="arrowhead" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#4a4a66"/>
+      </marker>
+      <marker id="arrowheadHot" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M 0 0 L 10 5 L 0 10 z" fill="#00d4aa"/>
+      </marker>
+    </defs>
+
+    <!-- Stage 1: documents -->
+    <g class="node">
+      <rect class="input" x="60" y="40" width="200" height="64" rx="12"/>
+      <text class="label" x="160" y="70" text-anchor="middle">User Documents</text>
+      <text class="sub" x="160" y="88" text-anchor="middle">PDF / DOCX / TXT</text>
+    </g>
+
+    <path class="arrow" d="M 160 104 L 160 148"/>
+
+    <!-- Stage 2: Loader + Chunker -->
+    <g class="node">
+      <rect class="step1-rect" x="60" y="150" width="200" height="64" rx="14"/>
+      <text class="label" x="100" y="180" text-anchor="middle">Loader + Chunker</text>
+      <text class="sub" x="100" y="198" text-anchor="middle">pypdf / unstructured, overlap</text>
+    </g>
+
+    <path class="arrow" d="M 160 214 L 160 258"/>
+
+    <!-- Stage 3: Embeddings -->
+    <g class="node">
+      <rect class="step1-rect" x="60" y="260" width="200" height="64" rx="14"/>
+      <text class="label" x="100" y="290" text-anchor="middle">Embeddings</text>
+      <text class="sub" x="100" y="308" text-anchor="middle">text-embedding-3-small</text>
+    </g>
+
+    <path class="arrow" d="M 160 324 L 160 368"/>
+
+    <!-- Stage 4: Vector store -->
+    <g class="node">
+      <rect class="step1-rect" x="60" y="370" width="200" height="64" rx="14"/>
+      <text class="label" x="100" y="400" text-anchor="middle">Vector Store</text>
+      <text class="sub" x="100" y="418" text-anchor="middle">ChromaDB: chunks + vectors + meta</text>
+    </g>
+
+    <!-- Stage 5: Retrieval (center node) -->
+    <g class="node">
+      <rect class="step1-rect" x="420" y="150" width="300" height="96" rx="14"/>
+      <text class="label" x="570" y="182" text-anchor="middle">Hybrid Retrieval</text>
+      <text class="sub" x="570" y="202" text-anchor="middle">BM25 keyword + vector, fused</text>
+      <text class="sub" x="570" y="220" text-anchor="middle">Rerank (optional, Cohere)</text>
+    </g>
+
+    <!-- Query line from vector store to retrieval -->
+    <path class="arrow" d="M 260 402 L 610 402 L 610 246"/>
+
+    <!-- Query line from question to retrieval -->
+    <g class="node">
+      <rect class="input" x="420" y="40" width="200" height="64" rx="12"/>
+      <text class="label" x="100" y="0" text-anchor="middle"></text>
+      <text class="label" x="475" y="70" text-anchor="middle">User Question</text>
+      <text class="sub" x="490" y="88" text-anchor="middle">plain language</text>
+    </g>
+    <path class="query-line" d="M 520 104 L 520 148"/>
+
+    <!-- Retrieval -> top chunks -> LLM -->
+    <path class="arrow.hot" d="M 570 246 L 570 300"/>
+    <path class="arrow" d="M 420 198 L 350 198 L 350 320 L 420 320"/>
+
+    <!-- Top-k chunks -->
+    <g class="node">
+      <rect class="step1-rect" x="420" y="300" width="200" height="64" rx="14"/>
+      <text class="label" x="470" y="330" text-anchor="middle">Top-K Chunks</text>
+      <text class="sub" x="475" y="348" text-anchor="middle">k = 4, with metadata</text>
+    </g>
+
+    <path class="arrow.hot" d="M 520 364 L 520 408"/>
+
+    <!-- LLM generation -->
+    <g class="node">
+      <rect class="step1-rect" x="420" y="410" width="200" height="64" rx="14"/>
+      <text class="label" x="470" y="440" text-anchor="middle">LLM Generation</text>
+      <text class="sub" x="472" y="458" text-anchor="middle">gpt-4o-mini, with citations</text>
+    </g>
+
+    <path class="arrow.hot" d="M 520 474 L 520 518"/>
+
+    <!-- Answer -->
+    <g class="node">
+      <rect class="input" x="370" y="150" width="0" height="0" rx="0"/>
+      <rect class="outline" x="360" y="520" width="320" height="64" rx="14"/>
+      <text class="label" x="495" y="548" text-anchor="middle">Cited Answer</text>
+      <text class="sub" x="505" y="566" text-anchor="middle">answer + source, page citations</text>
+    </g>
+
+  </svg>
+
+  <div class="legend">
+    <span><span class="swatch a"></span>Ingestion path</span>
+    <span><span class="swatch b"></span>Query and answer path</span>
+    <span>Rounded outline = processing step</span>
+  </div>
+
+  <footer>Multi-Document RAG Copilot v1.0</footer>
+</div>
+</body>
+</html>

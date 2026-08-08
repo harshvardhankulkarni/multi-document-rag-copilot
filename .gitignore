@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# Environment
+.env
+
+# Data: raw corpus is public domain but bulky (16 books). Download via script.
+data/corpus/
+
+# Vector store + index artifacts (rebuilt on first run)
+data/vectorstore/
+data/vector_store/
+data/chroma/
+data/embeddings/
+data/chunks/
+data/index/
+
+# OS
+.DS_Store
+Thumbs.db
