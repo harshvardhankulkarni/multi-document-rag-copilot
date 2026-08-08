@@ -21,6 +21,7 @@ for GenAI roles: RAG is the standard question.
 |---|---|
 | AGENTS.md | This file, read first by any agent. |
 | AI_MEMORY.md | Full project context for any AI tool: identity, why/who/when, data flows, pitfalls. |
+| IDEA.md | The vision: what this project is, why it exists, who it serves. |
 | ROADMAP.md | Milestones M1-M6, step by step. |
 | LEARNING_JOURNEY.md | Beginner learning path with plain language. |
 | SKILLS.md | Hermes skills to load during the build. |
