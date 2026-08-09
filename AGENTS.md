@@ -12,7 +12,7 @@ Read `AI_MEMORY.md` first. Follow `ROADMAP.md` in order. Harsh is a beginner. Ex
 - Fix: corpus script had wrong Gutenberg ID for Tess (1080 was Swift). Now 110, verified by chunk count + query.
 - LLM: 3-provider failover chain in `app/generate.py` (OpenRouter free -> Gemini free -> OpenAI). ALL THREE KEYS IN .env. OpenRouter key valid (429 = 50/day free cap, resets daily). Gemini verified answering (free tier caps ~20-250 req/day per model; today's quota exhausted). OpenAI key valid but 0 credits (429 insufficient_quota). Fail-all path returns each provider's error.
 - UI: `frontend/streamlit_app.py` (Linear theme) + 3 theme prototypes in `frontend/theme-*.html`. Server runs with `--server.fileWatcherType none` (watcher crashes on torchvision).
-- Release: requirements.txt merged + pinned (ragas==0.4.3, langchain-community==0.4.1), 6 GSD docs rewritten to the real build, README synced, .gitignore covers data/eval + data/processed. Commit + push + Pages pending.
+- Release: requirements.txt merged + pinned (ragas==0.4.3, langchain-community==0.4.1), 6 GSD docs rewritten to the real build, README synced, .gitignore covers data/eval + data/processed. PUSHED to GitHub (68f3e8d), Pages live: https://harshvardhankulkarni.github.io/multi-document-rag-copilot/ (HTTP 200).
 
 ## Progress sheet (update after each session)
 | Milestone | Status | Notes |
@@ -23,7 +23,7 @@ Read `AI_MEMORY.md` first. Follow `ROADMAP.md` in order. Harsh is a beginner. Ex
 | M4 Generate + citations | Done | 3-provider failover, real per-provider errors on all-fail |
 | M5 UI | Done | Linear theme, chat + upload + citations, AppTest verified |
 | M6 RAGAS eval | Done | scripts/evaluate_ragas.py + eval_set.json (15 Qs). Free quotas exhausted on run day; script skips blocked Qs; rerun for scores |
-| M7 Docs + GitHub | Pending | 6 GSD docs rewritten. Commit + push + Pages next |
+| M7 Docs + GitHub | Done | Pushed 68f3e8d, Pages live HTTP 200. Eval scores need a quota-reset rerun |
 
 ## Commands
 Only one script runs today; the rest land with their milestone.

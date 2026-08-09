@@ -89,4 +89,4 @@ Your agent asks you questions when a step is not clear and keeps the pace to you
 | 5.1 RAGAS eval script | Done | scripts/evaluate_ragas.py: Faithfulness + AnswerRelevancy, judge via Gemini OpenAI-compatible client |
 | 5.2 eval set | Done | scripts/eval_set.json: 15 questions with ground truth across the 16 books |
 | 5.3 run eval + record | Blocked today | Script runs clean; all free quotas exhausted (OpenRouter 50/day, Gemini 20/day per model, OpenAI 0 credits). Skip logic reports blocked Qs; rerun tomorrow or add credits |
-| 5.4 docs + push + Pages | Partial | 6 GSD docs rewritten to real build; push + Pages pending |
+| 5.4 docs + push + Pages | Done | 6 GSD docs rewritten; pushed 68f3e8d; Pages live HTTP 200 |
