@@ -1,0 +1,79 @@
+{
+  "questions": [
+    {
+      "user_input": "What does Captain Ahab want from the white whale?",
+      "reference": "Ahab wants revenge on Moby Dick, the white whale that took his leg.",
+      "expected_source": "gutenberg-moby-dick.txt"
+    },
+    {
+      "user_input": "Who is Tess Durbeyfield?",
+      "reference": "Tess Durbeyfield is a poor country girl, daughter of John Durbeyfield, and the protagonist of the novel.",
+      "expected_source": "gutenberg-tess-of-durberville.txt"
+    },
+    {
+      "user_input": "What does the whale's white color symbolize for Ahab?",
+      "reference": "For Ahab the whale's whiteness stands for the blank, unknowable malice of the universe that he fights.",
+      "expected_source": "gutenberg-moby-dick.txt"
+    },
+    {
+      "user_input": "Who is Dorian Gray and how does he stay young?",
+      "reference": "Dorian Gray is the handsome protagonist; his portrait ages and shows his sins while he stays young.",
+      "expected_source": "gutenberg-dorian-gray.txt"
+    },
+    {
+      "user_input": "What secret does Dr. Jekyll keep?",
+      "reference": "Jekyll secretly transforms into Hyde, his evil side, using a chemical potion.",
+      "expected_source": "gutenberg-dr-jekyll-and-mr-hyde.txt"
+    },
+    {
+      "user_input": "Who created the creature in Frankenstein?",
+      "reference": "Victor Frankenstein assembles and animates the creature from body parts.",
+      "expected_source": "gutenberg-frankenstein.txt"
+    },
+    {
+      "user_input": "What is the opening line of A Tale of Two Cities?",
+      "reference": "It was the best of times, it was the worst of times, it was the age of wisdom, it was the age of foolishness.",
+      "expected_source": "gutenberg-tale-of-two-cities.txt"
+    },
+    {
+      "user_input": "Where does Dracula's castle stand?",
+      "reference": "Dracula's castle is in Transylvania, in the Carpathian Mountains.",
+      "expected_source": "gutenberg-dracula.txt"
+    },
+    {
+      "user_input": "Why does Pip inherit money in Great Expectations?",
+      "reference": "Pip receives money from a secret benefactor, the escaped convict Abel Magwitch, who became rich in Australia.",
+      "expected_source": "gutenberg-great-expectations.txt"
+    },
+    {
+      "user_input": "What is Mr. Darcy's first proposal to Elizabeth like?",
+      "reference": "Darcy's first proposal is insulting; he declares his love while belittling her family and class.",
+      "expected_source": "gutenberg-pride-and-prejudice.txt"
+    },
+    {
+      "user_input": "What happens to Alice when she drinks from the bottle?",
+      "reference": "She shrinks to a tiny size because the bottle is labeled DRINK ME.",
+      "expected_source": "gutenberg-alice-wonderland.txt"
+    },
+    {
+      "user_input": "Who is Heathcliff in Wuthering Heights?",
+      "reference": "Heathcliff is an orphan adopted by the Earnshaws who loves Catherine Earnshaw and pursues revenge.",
+      "expected_source": "gutenberg-wuthering-heights.txt"
+    },
+    {
+      "user_input": "Who narrates the adventure stories in Sherlock Holmes?",
+      "reference": "Dr. Watson, Holmes's friend and roommate, he narrates the cases.",
+      "expected_source": "gutenberg-sherlock-adventures.txt"
+    },
+    {
+      "user_input": "What does the Prince say about being loved versus feared?",
+      "reference": "The Prince advises a ruler to be feared rather than loved, because fear is more reliable.",
+      "expected_source": "gutenberg-the-prince.txt"
+    },
+    {
+      "user_input": "What is the central theme of Meditations by Marcus Aurelius?",
+      "reference": "It is a Stoic self-help journal on discipline, reason, and accepting what you cannot control.",
+      "expected_source": "gutenberg-meditations.txt"
+    }
+  ]
+}

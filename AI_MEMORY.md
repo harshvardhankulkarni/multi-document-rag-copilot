@@ -2,6 +2,21 @@
 
 Read this file first. It gives you the full context of project P2, Multi-Document RAG Copilot, so you start building with zero prior knowledge. The source of truth is `Plan_Multi-Document-RAG-Copilot.md` in this folder.
 
+## 0. Progress Note (2026-08-09)
+
+- Level 1 basics taught and passed: RAG, embeddings, vector store, chunking, grounding. Checkpoint explanations verified in chat.
+- Level 2 done: venv (Python 3.11.15), requirements.txt, `app/ingest.py`, 16,364 chunks in Chroma `data/vectorstore`.
+- Corpus bug fixed: script had Gutenberg ID 1080 (Swift, A Modest Proposal) for Tess. Now 110. Re-downloaded + re-ingested. Verified by query "Angel Clare / Tess" returning real Tess text.
+- Environment pitfall: Hermes app leaks PYTHONPATH into terminals. Every Python/pip command needs `env -u PYTHONPATH` or packages resolve from the app venv.
+- LLM choices (user pick): 3-provider failover chain in `app/generate.py`: OpenRouter free (`openai/gpt-oss-20b:free`) -> Gemini free (`gemini-2.5-flash`, Google AI Studio key `AQ...`) -> OpenAI (gpt-4o-mini). Tried in order; first success wins; every error (429 cap, 401 key, 5xx) skips to next. Embeddings local `all-MiniLM-L6-v2` (OpenRouter has no free embedding models).
+- Level 3 done: `app/retrieve.py` hybrid (BM25 + vector, RRF fuse), `app/generate.py` grounded citations, `app/chain.py` end-to-end. OpenRouter free tier hit its 50/day cap; generation returns a clean message and the citations still display.
+- Level 4 done: Harsh picked the Linear dark theme from 3 prototypes (`frontend/theme-*.html`). Built `frontend/streamlit_app.py`: document sidebar + upload/reingest trigger + chat + citation pills. Verified with Streamlit AppTest (0 exceptions, question answered through real pipeline).
+- Key status 2026-08-09 (final): all 3 keys in .env. OpenRouter `sk-or-v1...` restored and verified valid — 429 is the 50 free requests/day cap (remaining 0 today, resets daily). Gemini key (AQ...) verified answering. OpenAI key sk-admin-... valid but 0 credits (429 insufficient_quota); add billing at platform.openai.com to enable. Chain tries openrouter -> gemini -> openai; fail-all path returns per-provider error detail. Lesson: never write `.env` without reading it first.
+- Next: Level 5 evaluation (RAGAS) and Level 6 finalize (GSD docs, GitHub Pages).
+- Level 5 (2026-08-09 evening): RAGAS eval built. `scripts/evaluate_ragas.py` (Faithfulness + AnswerRelevancy, judge = Gemini via ChatOpenAI/OpenAI-compatible endpoint), `scripts/eval_set.json` (15 questions, ground truth, expected source). Dependency matrix pinned in requirements.txt: ragas==0.4.3 + langchain-community==0.4.1 (0.4.2 splits vertexai and breaks ragas import), streamlit + plotly merged from requirements-ui.txt (file deleted).
+- Eval run reality: free quotas exhausted on eval day. OpenRouter 50/day used, Gemini free tier caps ~20 requests/day per model (gemini-2.5-flash, then gemini-flash-latest alias, all exhausted), OpenAI 0 credits. Script skips quota-blocked questions with `[eval] SKIP (provider quota)` and writes a `blocked_by_quota` summary. Rerun `python scripts/evaluate_ragas.py` after reset or with credits for real scores.
+- Release prep done: 6 GSD docs (docs/*.md) rewritten from the planning-era OpenAI-only/Cohere/rerank content to the real build (3-provider chain, local embeddings, RRF, no reranker). README.md synced. .gitignore now covers data/eval/ and data/processed/. Git push + Pages pending (M7).
+
 ## 1. Project Identity
 
 - Project name: Multi-Document RAG Copilot

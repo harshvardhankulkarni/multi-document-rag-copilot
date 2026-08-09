@@ -1,17 +1,19 @@
 # Multi-Document RAG Copilot
 
-A chat assistant that answers questions from company documents with citations, evaluated for answer quality.
+A chat assistant that answers questions from a large document set with citations, evaluated for answer quality.
 
-This is a demo-scope RAG (Retrieval-Augmented Generation) system. It ingests PDF, DOCX, and TXT files, chunks and embeds them, stores them in a local vector database, retrieves the most relevant chunks for each question, and generates a grounded answer with source citations. An evaluation suite scores faithfulness, answer relevancy, and retrieval precision.
+This is a RAG (Retrieval-Augmented Generation) system. It ingests public-domain books, chunks and embeds them locally, stores them in ChromaDB, retrieves relevant chunks with hybrid search, and generates grounded answers with source citations. A RAGAS evaluation suite scores faithfulness and answer relevance.
 
 ## Features
 
-- Upload PDF, DOCX, or TXT documents.
-- Hybrid retrieval: BM25 keyword search plus vector search, fused.
-- Optional reranking with Cohere Rerank.
-- LLM answers with source and page citations.
+- 16 public-domain books in the corpus (Project Gutenberg).
+- Hybrid retrieval: BM25 keyword search plus vector search, fused with reciprocal rank fusion.
+- Local embeddings (`all-MiniLM-L6-v2`): no embedding API cost, offline after first load.
+- 3-provider LLM failover: OpenRouter (free) -> Gemini (free) -> OpenAI (paid). The app answers even when one provider hits a daily cap, and shows each provider's real error only when all three fail.
+- Cited answers with `[source]` markers.
 - Streamlit chat and upload interface.
 - RAGAS evaluation suite with logged metrics.
+- Vector store runs locally; no server needed.
 
 ## Quick Start
 
@@ -19,11 +21,12 @@ This is a demo-scope RAG (Retrieval-Augmented Generation) system. It ingests PDF
 python -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env            # add your OPENAI_API_KEY
-streamlit run frontend/streamlit_app.py
+cp .env.example .env            # add at least an OpenRouter key
+python scripts/download_corpus.py
+streamlit run frontend/streamlit_app.py --server.fileWatcherType none
 ```
 
-Steps and details live in `GETTING-STARTED.md`.
+Steps and details live in `docs/GETTING-STARTED.md`.
 
 ## Documentation
 
@@ -42,24 +45,34 @@ Follow these in order. Each document targets a reader: a product owner, an engin
 ```
 app/            # ingest, retrieve, generate, chain
 frontend/       # Streamlit UI
-scripts/        # RAGAS eval runner
-tests/          # retrieval tests
+scripts/        # corpus downloader, eval set, RAGAS runner
 docs/           # project documentation
-data/           # documents, vectorstore, eval (not committed)
+assets/         # visual architecture diagram
+data/           # corpus, vectorstore, eval (not committed)
 ```
 
 ## Example
 
-Ingest a policy PDF, then ask the app a question:
+After ingesting the corpus, ask:
 
 ```
-Q: What is the refund policy for annual plans?
-A: Annual plans refund within 30 days of purchase. [policy.pdf, page 3]
+Q: What does Captain Ahab want from the white whale?
+A: Revenge. The white whale took his leg, and Ahab hunts Moby Dick
+   to destroy it. [gutenberg-moby-dick.txt]
 ```
+
+## Evaluation
+
+`scripts/evaluate_ragas.py` runs 15 fixed questions with human ground truth through RAGAS. Two metrics:
+
+- Faithfulness: does the answer stay inside the retrieved chunks?
+- Answer relevance: does the answer address the question?
+
+Results log to `data/eval/`. See `docs/TESTING.md`.
 
 ## Project Roadmap
 
-The project ships six milestones: ingestion, retrieval, generation, UI, evaluation, and release. See `docs/DEVELOPMENT.md` and the plan file for the full timeline.
+M1 corpus, M2 chunking + embeddings, M3 hybrid retrieval, M4 generation with citations, M5 UI, M6 RAGAS evaluation, M7 release. Full detail in `ROADMAP.md` and `docs/DEVELOPMENT.md`.
 
 ## License
 
@@ -75,5 +88,5 @@ Harsh Kulkarni. Built as a GenAI portfolio project.
 
 ## Repo
 
-- https://github.com/harshvardhankulkarni/Multi-Document-RAG-Copilot
-- Pages site: https://harshvardhankulkarni.github.io/Multi-Document-RAG-Copilot/
+- https://github.com/harshvardhankulkarni/multi-document-rag-copilot
+- Pages site: https://harshvardhankulkarni.github.io/multi-document-rag-copilot/

@@ -1,0 +1,22 @@
+# Core pipeline deps
+sentence-transformers
+chromadb
+openai
+python-dotenv
+rank_bm25
+numpy
+pandas
+langchain-text-splitters
+pypdf
+
+# UI
+streamlit>=1.38
+plotly
+
+# RAGAS evaluation (pinned: 0.4.3 needs langchain-community<=0.4.1,
+# which splits vertexai into a separate package in 0.4.2+ and breaks ragas import)
+ragas==0.4.3
+langchain-openai
+langchain-community==0.4.1
+langchain>=1,<2
+langchain-core>=1,<2

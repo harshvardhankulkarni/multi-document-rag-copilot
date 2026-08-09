@@ -6,18 +6,19 @@ Development guide for the Multi-Document RAG Copilot.
 
 ```
 app/            # pipeline modules
-|-- ingest.py   # load, chunk, embed, store
-|-- retrieve.py # hybrid retrieval + rerank
-|-- generate.py # grounded answer from chunks
-`-- chain.py    # compose load/retrieve/generate
+|-- ingest.py   # chunking + local embedding + Chroma store
+|-- retrieve.py # hybrid retrieval: BM25 + vector + RRF
+|-- generate.py # 3-provider failover LLM, cited answers
+`-- chain.py    # compose retrieve + generate
 frontend/
-`-- streamlit_app.py   # chat + upload UI
+`-- streamlit_app.py      # chat + upload + re-ingest UI
 scripts/
-`-- evaluate.py        # RAGAS eval runner
-tests/
-`-- test_retrieval.py
+|-- download_corpus.py    # fetch the 16 Gutenberg books
+|-- eval_set.json         # 15 eval questions + human ground truth
+`-- evaluate_ragas.py     # RAGAS eval runner
 docs/           # this documentation set
-data/           # documents, vectorstore, eval (not committed)
+data/           # corpus, vectorstore, eval (all gitignored)
+assets/         # visual architecture diagram (HTML)
 ```
 
 ## 2. Development Environment
@@ -29,71 +30,76 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Set your `OPENAI_API_KEY` in `.env`.
+Fill the provider keys: OpenRouter at minimum; Gemini and OpenAI are optional failovers. See `CONFIGURATION.md`.
 
-## 3. Coding Conventions
+Toolchain note for this machine: `python` is 3.11, `pip` maps to it; some shells need `env -u PYTHONPATH venv/Scripts/python` to run imports cleanly.
+
+## 3. Data Setup
+
+```bash
+python scripts/download_corpus.py
+```
+
+Downloads the 16 public-domain books into `data/corpus/`. Then ingest once:
+
+```bash
+python -c "from app.chain import answer_question; print(answer_question('Who is Tess Durbeyfield?')['answer'])"  # triggers lazy load + ingest if empty
+```
+
+The index lives in `data/vectorstore`. Delete that folder and re-run the ingest path to rebuild it.
+
+## 4. Coding Conventions
 
 - Each pipeline stage lives in its own module: ingest, retrieve, generate, chain.
-- Functions return pydantic models so data flow is typed.
-- Read config from `.env` at the module level, not hard-coded.
-- Keep API calls inside their owning module. `generate` calls the LLM, `ingest` embeds.
-- Write a test when you add a retrieval feature.
-- Do not commit secrets, the vector store, or uploaded files.
+- Read config from `.env` with `os.getenv` plus defaults at module level, never hard-coded.
+- Keep API calls inside their owning module: `generate` calls the LLMs, `ingest` embeds, `evaluate_ragas` calls RAGAS.
+- Retain the failover contract in `generate.py`: one provider error must never kill the answer path.
+- Do not commit secrets, the vector store, or the downloaded corpus.
 
-## Build Order
+## 5. Milestone Build Order
 
-Follow the milestones. Do not skip ahead.
+Follow the order. Do not skip ahead. The roadmap is in `ROADMAP.md`.
 
-M1 ingestion: `app/ingest.py`. Verify a PDF becomes queryable chunks in ChromaDB.
+- M1 setup + corpus: venv, requirements.txt, download script. Verify: 16 books in `data/corpus/`.
+- M2 chunking + embeddings: `app/ingest.py`, Chroma 16,364 chunks. Verify: a query returns relevant chunks.
+- M3 hybrid retrieval: `app/retrieve.py` BM25 + vector + RRF. Verify: exact-term and paraphrase queries both hit.
+- M4 generate + citations: `app/chain.py` + `app/generate.py`. Verify: Ahab question returns a cited answer. Failover verified by forcing each provider.
+- M5 UI: `frontend/streamlit_app.py`. Verify: upload tab, chat tab, citation pills render.
+- M6 eval: `scripts/evaluate_ragas.py` + eval set. Verify: metrics print and log to `data/eval/`.
+- M7 release: rewrite this doc set, push to GitHub, enable Pages.
 
-M2 retrieval: `app/retrieve.py` plus `tests/test_retrieval.py`. Verify a query returns relevant chunks.
-
-M3 generation: `app/generate.py` and `app/chain.py`. Verify an end-to-end question returns citations.
-
-M4 UI: `frontend/streamlit_app.py`. Verify upload and chat in a browser.
-
-M5 evaluation: `scripts/evaluate.py`. Verify it prints and logs metrics.
-
-M6 release: finish this documentation, push to GitHub, enable Pages.
-
-## 5. Common Workflow
-
-Edit a module, run its test, then verify against a sample query.
+## 6. Common Commands
 
 ```bash
-python -m pytest tests/ -v
-python -c "from app.retrieve import build_index, retrieve; print(retrieve('What is the refund policy?')[:2])"
+# Run the app
+streamlit run frontend/streamlit_app.py     # or: python -m streamlit ...
+
+# Full pipeline, three smoke questions
+python -c "from app.chain import main; main()"
 ```
 
-Rebuild the index after you change the corpus:
-
-```bash
-python -c "from app.ingest import ingest_documents; ingest_documents(['data/documents/policy.pdf'])"
-```
-
-## 6. Commit and Push
+## 7. Commit and Push
 
 ```bash
 git add .
-git commit -m "feat: describe the change"
+git commit -m "add: describe the change"
 git push
 ```
 
-Write clear commit messages in the conventional style: `feat`, `fix`, `docs`, `test`.
+Commit style is short lowercase prefixes: `init:`, `add:`, `fix:`, `docs:`.
 
-## 7. Quality Gates
+## 8. Quality Gates
 
-- All automated tests pass.
-- Manual checklist in `TESTING.md` passes.
-- The eval score table in the README is current.
-- `.env`, `data/vectorstore`, and `data/documents` are not in the commit.
+- The pipeline answers every eval-set question with citations.
+- RAGAS faithfulness and answer relevance run and log to `data/eval/`.
+- `.env`, `data/vectorstore/`, `data/corpus/`, `data/eval/`, `data/processed/` are not in the commit.
 
-## 8. Debugging Tips
+## 9. Debugging Tips
 
-Slow retrieval: confirm the ChromaDB index was rebuilt after a chunk size change.
+Slow first run: the model download (all-MiniLM-L6-v2, ~90–180 MB) happens once, then caches. Subsequent embeddings are local and fast.
 
-Bad citations: check chunk metadata carries `source` and `page`.
+Bad citations: check chunk metadata carries `source`; the four top fused chunks determine the context.
 
-Missing exact match: confirm BM25 index built over the latest chunks.
+A provider shows an error in the UI: read the message. `429 Rate limit` means daily cap (OpenRouter). `insufficient_quota` means no billing (OpenAI). `401` means a wrong key. The chain falls to the next provider automatically.
 
-Empty answer: check the API key and quota in `.env`.
+The Streamlit watcher may crash scanning heavy packages (`ModuleNotFoundError: No module named torchvision`). Restart the server with `--server.fileWatcherType none` to avoid the watcher entirely.

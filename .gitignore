@@ -19,6 +19,10 @@ data/embeddings/
 data/chunks/
 data/index/
 
+# Eval outputs and intermediate data
+data/eval/
+data/processed/
+
 # OS
 .DS_Store
 Thumbs.db

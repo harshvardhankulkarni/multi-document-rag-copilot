@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Multi-Document RAG Copilot — Vercel Theme</title>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --vercel-black: #171717;
+      --pure-white: #ffffff;
+      --gray-600: #4d4d4d;
+      --gray-500: #666666;
+      --gray-400: #808080;
+      --gray-100: #ebebeb;
+      --gray-50: #fafafa;
+      --link-blue: #0072f5;
+      --focus-blue: hsla(212, 100%, 48%, 1);
+      --shadow-border: rgba(0,0,0,0.08) 0px 0px 0px 1px;
+      --card-shadow: rgba(0,0,0,0.08) 0px 0px 0px 1px, rgba(0,0,0,0.04) 0px 2px 2px, rgba(0,0,0,0.04) 0px 8px 8px -8px, #fafafa 0px 0px 0px 1px;
+      --badge-blue-bg: #ebf5ff;
+      --badge-blue-text: #0068d6;
+      --ship-red: #ff5b4f;
+      --preview-pink: #de1d8d;
+      --develop-blue: #0a72ef;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Geist', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-feature-settings: "liga";
+      color: var(--vercel-black);
+      background: var(--pure-white);
+      line-height: 1.56;
+    }
+    .app-shell {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      min-height: 100vh;
+    }
+    @media (max-width: 900px) {
+      .app-shell { grid-template-columns: 1fr; }
+    }
+    .sidebar {
+      border-right: none;
+      box-shadow: var(--shadow-border);
+      background: var(--pure-white);
+      padding: 24px;
+      overflow-y: auto;
+    }
+    .sidebar-title {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: uppercase;
+      color: var(--gray-500);
+      margin-bottom: 16px;
+    }
+    .doc-list { list-style: none; padding: 0; margin: 0; }
+    .doc-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--vercel-black);
+    }
+    .doc-item:hover { background: var(--gray-50); }
+    .doc-item.active {
+      background: var(--pure-white);
+      box-shadow: var(--shadow-border);
+      font-weight: 500;
+    }
+    .doc-count { font-size: 12px; font-weight: 400; color: var(--gray-500); margin-left: 8px; font-family: 'Geist Mono', monospace; }
+    .upload-btn {
+      width: 100%;
+      margin-top: 24px;
+      padding: 10px 16px;
+      background: var(--vercel-black);
+      color: var(--pure-white);
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .upload-btn:hover { background: #000; }
+    .chat-area {
+      display: flex;
+      flex-direction: column;
+      background: var(--pure-white);
+    }
+    .chat-header {
+      padding: 24px 32px;
+      border-bottom: 1px solid var(--vercel-black);
+      background: var(--pure-white);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .chat-title {
+      font-size: 40px;
+      font-weight: 600;
+      letter-spacing: -2.4px;
+      line-height: 1.0;
+      margin: 0 0 8px;
+      font-feature-settings: "liga";
+    }
+    .chat-subtitle {
+      font-size: 20px;
+      font-weight: 400;
+      color: var(--gray-600);
+      margin: 0;
+      line-height: 1.8;
+    }
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .message { max-width: 800px; }
+    .message-bubble {
+      padding: 16px 20px;
+      border-radius: 8px;
+      font-size: 18px;
+      line-height: 1.56;
+      font-feature-settings: "liga";
+    }
+    .message-assistant .message-bubble {
+      background: var(--pure-white);
+      box-shadow: var(--card-shadow);
+      color: var(--gray-600);
+    }
+    .message-user .message-bubble {
+      background: var(--vercel-black);
+      color: var(--pure-white);
+      margin-left: auto;
+    }
+    .citations {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .citation {
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      background: var(--badge-blue-bg);
+      color: var(--badge-blue-text);
+      border-radius: 9999px;
+      font-family: 'Geist', sans-serif;
+    }
+    .input-area {
+      padding: 24px 32px;
+      border-top: none;
+      background: var(--pure-white);
+      position: sticky;
+      bottom: 0;
+      border-top: 1px solid var(--gray-100);
+    }
+    .input-row { display: flex; gap: 12px; }
+    .input-field {
+      flex: 1;
+      padding: 14px 18px;
+      background: var(--pure-white);
+      color: var(--vercel-black);
+      border: none;
+      box-shadow: var(--shadow-border);
+      border-radius: 6px;
+      font-size: 16px;
+      font-family: inherit;
+      outline: none;
+    }
+    .input-field::placeholder { color: var(--gray-400); }
+    .input-field:focus {
+      box-shadow: 0 0 0 2px var(--focus-blue), var(--shadow-border);
+    }
+    .send-btn {
+      padding: 14px 24px;
+      background: var(--vercel-black);
+      color: var(--pure-white);
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .send-btn:hover { background: #000; }
+    .empty-state {
+      text-align: center;
+      color: var(--gray-500);
+      padding: 80px 20px;
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 16px; }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="sidebar-title">Documents</div>
+      <ul class="doc-list" id="docList">
+        <li class="doc-item active" data-doc="moby-dick">Moby Dick <span class="doc-count">2,176 chunks</span></li>
+        <li class="doc-item" data-doc="pride-prejudice">Pride and Prejudice <span class="doc-count">1,259 chunks</span></li>
+        <li class="doc-item" data-doc="tess-durberville">Tess of the d'Urbervilles <span class="doc-count">1,461 chunks</span></li>
+        <li class="doc-item" data-doc="dracula">Dracula <span class="doc-count">1,539 chunks</span></li>
+        <li class="doc-item" data-doc="frankenstein">Frankenstein <span class="doc-count">749 chunks</span></li>
+        <li class="doc-item" data-doc="great-expectations">Great Expectations <span class="doc-count">1,709 chunks</span></li>
+        <li class="doc-item" data-doc="sherlock-adventures">Sherlock Adventures <span class="doc-count">997 chunks</span></li>
+        <li class="doc-item" data-doc="tale-two-cities">A Tale of Two Cities <span class="doc-count">1,289 chunks</span></li>
+        <li class="doc-item" data-doc="dorian-gray">The Picture of Dorian Gray <span class="doc-count">740 chunks</span></li>
+        <li class="doc-item" data-doc="wuthering-heights">Wuthering Heights <span class="doc-count">1,137 chunks</span></li>
+        <li class="doc-item" data-doc="heart-darkness">Heart of Darkness <span class="doc-count">862 chunks</span></li>
+        <li class="doc-item" data-doc="alice-wonderland">Alice in Wonderland <span class="doc-count">234 chunks</span></li>
+        <li class="doc-item" data-doc="dr-jekyll-hyde">Dr Jekyll and Mr Hyde <span class="doc-count">244 chunks</span></li>
+        <li class="doc-item" data-doc="grimms-tales">Grimm's Fairy Tales <span class="doc-count">967 chunks</span></li>
+        <li class="doc-item" data-doc="meditations">Meditations <span class="doc-count">492 chunks</span></li>
+        <li class="doc-item" data-doc="the-prince">The Prince <span class="doc-count">509 chunks</span></li>
+      </ul>
+      <button class="upload-btn" id="uploadBtn">Upload Document</button>
+    </aside>
+
+    <main class="chat-area">
+      <header class="chat-header">
+        <h1 class="chat-title">RAG Copilot</h1>
+        <p class="chat-subtitle">Ask questions about your documents. Answers include citations.</p>
+      </header>
+
+      <div class="messages" id="messages">
+        <div class="empty-state">
+          <div class="empty-icon">⌘</div>
+          <p>Start a conversation by asking a question below.</p>
+        </div>
+      </div>
+
+      <form class="input-area" id="chatForm">
+        <div class="input-row">
+          <input type="text" class="input-field" id="questionInput" placeholder="Ask about any document..." autocomplete="off" required>
+          <button type="submit" class="send-btn" id="sendBtn">Send</button>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script>
+    const messagesEl = document.getElementById('messages');
+    const form = document.getElementById('chatForm');
+    const input = document.getElementById('questionInput');
+    const docItems = document.querySelectorAll('.doc-item');
+    const uploadBtn = document.getElementById('uploadBtn');
+
+    function addMessage(role, text, citations = []) {
+      const empty = messagesEl.querySelector('.empty-state');
+      if (empty) empty.remove();
+
+      const msg = document.createElement('div');
+      msg.className = 'message message-' + role;
+      const bubble = document.createElement('div');
+      bubble.className = 'message-bubble';
+      bubble.textContent = text;
+      msg.appendChild(bubble);
+
+      if (citations.length) {
+        const citeWrap = document.createElement('div');
+        citeWrap.className = 'citations';
+        citations.forEach(c => {
+          const tag = document.createElement('span');
+          tag.className = 'citation';
+          tag.textContent = c;
+          citeWrap.appendChild(tag);
+        });
+        msg.appendChild(citeWrap);
+      }
+      messagesEl.appendChild(msg);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+    }
+
+    async function sendQuestion(q) {
+      addMessage('user', q);
+      input.disabled = true;
+      setTimeout(() => {
+        const demoAnswers = {
+          'What does Captain Ahab want from the white whale?': {
+            answer: 'Captain Ahab is obsessed with capturing and killing the white whale, Moby Dick, in order to exact revenge on it. He is "consumed with the hot fire of his purpose" and willing to sacrifice all mortal interests to that end.',
+            citations: ['gutenberg-moby-dick.txt']
+          },
+          'Who is Tess Durbeyfield?': {
+            answer: 'Tess Durbeyfield is a young woman from the Durbeyfield family who is expected to act as the family\'s representative at the d\'Urberville mansion. She carries the family burdens on her young shoulders.',
+            citations: ['gutenberg-tess-of-durberville.txt']
+          }
+        };
+        const demo = demoAnswers[q] || {
+          answer: 'This is a demo. The real backend (app/chain.py) would call hybrid retrieval + grounded LLM. For now, try: "What does Captain Ahab want from the white whale?" or "Who is Tess Durbeyfield?"',
+          citations: []
+        };
+        addMessage('assistant', demo.answer, demo.citations);
+        input.disabled = false;
+        input.focus();
+      }, 800);
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      input.value = '';
+      sendQuestion(q);
+    });
+
+    docItems.forEach(item => {
+      item.addEventListener('click', () => {
+        docItems.forEach(i => i.classList.remove('active'));
+        item.classList.add('active');
+      });
+    });
+
+    uploadBtn.addEventListener('click', () => {
+      alert('Upload would open a file picker. In the real app, this triggers app/ingest.py on the selected PDF/DOCX/TXT.');
+    });
+  </script>
+</body>
+</html>

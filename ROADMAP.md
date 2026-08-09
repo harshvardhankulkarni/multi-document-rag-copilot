@@ -76,8 +76,17 @@ Your agent asks you questions when a step is not clear and keeps the pace to you
 
 | Step | Status | Notes |
 |---|---|---|
-| Level 1 basics | Pending | |
-| 2.3 ingest | Pending | |
-| 3.x retrieval + generate | Pending | |
-| 4.x UI | Pending | |
-| 5.x eval + finalize | Pending | |
+| Level 1 basics | Done | Checkpoint passed: RAG, embeddings, vector store, chunking, grounding |
+| 2.1 venv + requirements | Done | venv 3.11.15, 9 pkgs, PYTHONPATH leak fixed (env -u PYTHONPATH) |
+| 2.2 corpus ready | Done | 16 books in data/corpus/; Tess ID fixed 1080 -> 110 |
+| 2.3 ingest | Done | app/ingest.py: 16,364 chunks in Chroma |
+| 2.4 checkpoint | Done | vectorstore count + query verified, Tess text real |
+| 3.1 hybrid retrieval | Done | app/retrieve.py BM25 + vector fused, RRF |
+| 3.2 reranker (optional) | Skipped | Not built; Cohere key not in env |
+| 3.3 generate + citations | Done | app/generate.py grounded LLM with retries, 429 fallback |
+| 3.4 chain + checkpoint | Done | app/chain.py end-to-end, live answers with citations |
+| 4.1-4.3 UI | Done | Linear theme picked; build + upload + chat + citations, AppTest checked |
+| 5.1 RAGAS eval script | Done | scripts/evaluate_ragas.py: Faithfulness + AnswerRelevancy, judge via Gemini OpenAI-compatible client |
+| 5.2 eval set | Done | scripts/eval_set.json: 15 questions with ground truth across the 16 books |
+| 5.3 run eval + record | Blocked today | Script runs clean; all free quotas exhausted (OpenRouter 50/day, Gemini 20/day per model, OpenAI 0 credits). Skip logic reports blocked Qs; rerun tomorrow or add credits |
+| 5.4 docs + push + Pages | Partial | 6 GSD docs rewritten to real build; push + Pages pending |

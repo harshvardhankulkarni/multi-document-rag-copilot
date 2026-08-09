@@ -2,84 +2,95 @@
 
 Testing guide for the Multi-Document RAG Copilot.
 
-## 1. Automated Tests
+## 1. Smoke Tests
 
-The retrieval test lives in `tests/test_retrieval.py`. Run it:
+The pipeline ships without a pytest suite; verification is scripted and reproducible. Run each from the project root with the venv active.
+
+Retrieval smoke test — exact term and paraphrase both hit:
 
 ```bash
-python -m pytest tests/ -v
+python -c "from app.retrieve import HybridRetriever; r = HybridRetriever(); print([h['source'] for h in r.hybrid_search('Moby Dick')])"
 ```
 
-Write tests for any new retrieval or fusing logic. Keep the eval runner scripted so scores are reproducible.
+Full-chain smoke test (3 questions, real citations):
 
-## 2. Evaluation
+```bash
+python -c "from app.chain import main; main()"
+```
 
-The quality eval uses RAGAS. Create an eval dataset at `data/eval/questions.json` with columns `question`, `answer`, `ground_truth`, `contexts`. Use 10 to 20 questions to control API cost.
+Expected: each question prints an answer plus `[source]` citations, and the `PROVIDER:` line shows which API answered.
+
+Failover test — force one provider to fail to confirm the chain moves on:
+
+```bash
+GEMINI_API_KEY= python -c "from app.chain import answer_question; print(answer_question('Who is Tess Durbeyfield?')['answer'])"
+```
+
+With GEMINI_API_KEY emptied, the answer must still appear (via OpenAI or with the all-fail error list if all are disabled).
+
+UI test — headless Streamlit AppTest, run from the repo root:
+
+```bash
+python -c "from streamlit.testing.v1 import AppTest; at = AppTest.from_file('frontend/streamlit_app.py').run(timeout=360); assert not at.exception; print('UI OK')"
+```
+
+## 2. RAGAS Evaluation
+
+The quality eval uses RAGAS 0.4.3. The eval set is fixed at 15 questions with human ground truth in `scripts/eval_set.json`.
 
 Run:
 
 ```bash
-python scripts/evaluate.py --dataset data/eval/questions.json
+python scripts/evaluate_ragas.py
 ```
 
-The script scores and logs:
+The script scores each question and logs:
 
-- Faithfulness: does the answer stay grounded in the chunks?
-- Answer relevancy: does the answer match the question?
-- Context precision: do the retrieved chunks support the answer?
+- Faithfulness: does the answer stay grounded in the retrieved chunks? The judge LLM checks each claim against the context.
+- Answer relevance (AnswerRelevancy): does the answer actually address the question?
 
-Results write to `data/eval/` with a timestamp.
+Mean scores print at the end. Results write to `data/eval/ragas_results.csv` and `ragas_results.json`.
+
+The judge LLM is the same OpenAI-compatible chain as generation, defaulting to Gemini free.
 
 ## 3. Manual Validation Checklist
 
-Run this before closing a milestone.
-
-- [ ] `ingest.py` builds a Chroma DB from a test PDF
-- [ ] Chunks carry source and page metadata
-- [ ] `retrieve.py` returns relevant chunks for a sample query
-- [ ] BM25 finds an exact-term match that vector search misses
-- [ ] Rerank reorders results when `CO_API_KEY` is set
-- [ ] Pipeline answers with citations
-- [ ] Pipeline says not found when the corpus lacks the answer
-- [ ] Streamlit upload + chat works in the browser
-- [ ] Chat answer shows source and page citations
-- [ ] Eval script outputs measurable metrics
-- [ ] Eval results log to `data/eval/`
+- [ ] `data/corpus/` holds 16 books after `scripts/download_corpus.py`
+- [ ] Chroma holds ~16,364 chunks (query prints sources)
+- [ ] BM25 finds an exact-term match (e.g. "Moby Dick")
+- [ ] Vector finds a paraphrase match
+- [ ] RRF fusion returns no duplicate chunk text in top-4
+- [ ] Pipeline answers with `[source]` citations
+- [ ] Provider chain falls back when one key is emptied
+- [ ] All-fail path shows each provider's real error
+- [ ] Streamlit chat renders answers with citation pills
+- [ ] Upload tab re-ingests a new file and the new content is searchable
+- [ ] Eval script prints and logs metrics to `data/eval/`
 - [ ] Fresh clone runs with `GETTING-STARTED.md` under 15 minutes
 
 ## 4. Test Case Table
 
 | ID | Area | Steps | Expected |
 |---|---|---|---|
-| TC01 | Ingest | Run ingest on a PDF | Chunk count above zero |
-| TC02 | Ingest | Inspect ChromaDB | Chunks have source and page |
-| TC03 | Ingest | Ingest a DOCX | Stored without error |
-| TC04 | Ingest | Ingest unsupported file | Clear `ValueError` |
-| TC05 | Chunking | Print chunk lengths | Near configured size, overlap present |
-| TC06 | Retrieval | Query a known term | Top 4 include the relevant section |
-| TC07 | Retrieval | Query an exact term | BM25 surfaces the exact match |
-| TC08 | Retrieval | Query a paraphrase | Vector surfaces the semantic match |
-| TC09 | Fusion | Inspect fused list | No duplicates, ranked |
-| TC10 | Rerank | Enable key, rerun | Top_k respected |
-| TC11 | Rerank | Disable key, rerun | Fused list returned, no crash |
-| TC12 | Generation | Ask an in-corpus question | Answer cites source and page |
-| TC13 | Generation | Ask an out-of-corpus question | States info not found |
-| TC14 | Chain | Call ask twice | Both return citations |
-| TC15 | UI | Launch the app | Loads without error |
-| TC16 | UI | Upload a PDF | Saves, ingestion runs |
-| TC17 | UI | Ask in chat | Answer with citations renders |
-| TC18 | UI | Ask with empty corpus | Friendly empty message |
-| TC19 | Eval | Run evaluate script | Three metrics print |
-| TC20 | Eval | Open log file | Timestamped results exist |
-| TC21 | Config | Remove API key, run app | Clear missing-key message |
-| TC22 | Config | Change chunk size, re-ingest | New size takes effect |
-| TC23 | Repo | Fresh clone, follow guide | Runs under 15 minutes |
-| TC24 | Repo | Inspect .gitignore | Env and data folders ignored |
+| TC01 | Corpus | Run download script | 16 books in data/corpus |
+| TC02 | Index | Query a known term | Sources match the book |
+| TC03 | Retrieval | Query an exact term | BM25 surfaces the exact match |
+| TC04 | Retrieval | Query a paraphrase | Vector surfaces the semantic match |
+| TC05 | Fusion | Inspect top-4 | No duplicates |
+| TC06 | Generation | Ask an in-corpus question | Answer cites source |
+| TC07 | Generation | Fail OpenRouter (daily cap) | Gemini answers, no error |
+| TC08 | Generation | Empty all keys | Clear per-provider errors |
+| TC09 | UI | Launch the app | Loads without exception |
+| TC10 | UI | Ask in chat | Answer with citations renders |
+| TC11 | Eval | Run evaluate_ragas.py | Two metrics print, CSV logged |
+| TC12 | Config | Remove API key, run | Missing-key message in error list |
+| TC13 | Repo | Fresh clone, follow guide | Runs under 15 minutes |
+| TC14 | Repo | Inspect .gitignore | Env, corpus, vectorstore, eval ignored |
 
 ## 5. Reporting a Failure
 
-Record the test id, the exact command or UI step, the observed output, and the expected output. Fix the code, rerun the test, and mark it passed only when observed matches expected.
+Record the test id, the exact command or UI step, the observed output, and the expected output. Fix the code, rerun, and mark passed only when observed matches expected.
 
 ## 6. Cost Control
 
-Every eval run calls the OpenAI API and costs tokens. Keep the eval set to 10 to 20 questions. Log results so you do not rerun identical work.
+The eval makes one chain call per question plus two LLM-judged metric scores per question (15 questions = ~45 LLM calls). Since the judge defaults to Gemini free and OpenRouter falls over to it, a full eval run costs nothing on the free tiers.

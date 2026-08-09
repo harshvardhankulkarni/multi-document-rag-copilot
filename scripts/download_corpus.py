@@ -22,7 +22,7 @@ BOOKS = {
     43: "dr-jekyll-and-mr-hyde",
     768: "wuthering-heights",
     1400: "great-expectations",
-    1080: "tess-of-durberville",
+    110: "tess-of-durberville",
     2591: "grimms-fairy-tales",
     236: "meditations",
     1232: "the-prince",
