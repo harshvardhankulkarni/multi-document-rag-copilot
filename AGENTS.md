@@ -13,6 +13,7 @@ Read `AI_MEMORY.md` first. Follow `ROADMAP.md` in order. Harsh is a beginner. Ex
 - LLM: 3-provider failover chain in `app/generate.py` (OpenRouter free -> Gemini free -> OpenAI). ALL THREE KEYS IN .env. OpenRouter key valid (429 = 50/day free cap, resets daily). Gemini verified answering (free tier caps ~20-250 req/day per model; today's quota exhausted). OpenAI key valid but 0 credits (429 insufficient_quota). Fail-all path returns each provider's error.
 - UI: `frontend/streamlit_app.py` (Linear theme) + 3 theme prototypes in `frontend/theme-*.html`. Server runs with `--server.fileWatcherType none` (watcher crashes on torchvision).
 - Release: requirements.txt merged + pinned (ragas==0.4.3, langchain-community==0.4.1), 6 GSD docs rewritten to the real build, README synced, .gitignore covers data/eval + data/processed. PUSHED to GitHub (68f3e8d), Pages live: https://harshvardhankulkarni.github.io/multi-document-rag-copilot/ (HTTP 200).
+- Cloud deploy (2026-08-10): Streamlit Cloud prep pushed (9d0553c). 16 Gutenberg books now committed (~10MB, .gitignore whitelists gutenberg-*.txt only; personal uploads stay ignored). app auto-builds the vector index on first boot (_ensure_index in frontend/streamlit_app.py). .streamlit/config.toml added (fileWatcherType none). DEPLOYMENT.md written (mirrors P5). AppTest: 0 exceptions. Final step is manual: share.streamlit.io → new app → repo harshvardhankulkarni/multi-document-rag-copilot → main → frontend/streamlit_app.py → Settings Secrets: OPENROUTER_API_KEY, GEMINI_API_KEY, OPENAI_API_KEY.
 
 ## Progress sheet (update after each session)
 | Milestone | Status | Notes |
@@ -24,6 +25,7 @@ Read `AI_MEMORY.md` first. Follow `ROADMAP.md` in order. Harsh is a beginner. Ex
 | M5 UI | Done | Linear theme, chat + upload + citations, AppTest verified |
 | M6 RAGAS eval | Done | scripts/evaluate_ragas.py + eval_set.json (15 Qs). Free quotas exhausted on run day; script skips blocked Qs; rerun for scores |
 | M7 Docs + GitHub | Done | Pushed 68f3e8d, Pages live HTTP 200. Eval scores need a quota-reset rerun |
+| M8 Streamlit Cloud | In progress | Prep pushed 9d0553c (corpus committed, auto-index bootstrap, DEPLOYMENT.md). Final step manual on share.streamlit.io |
 
 ## Commands
 Only one script runs today; the rest land with their milestone.
