@@ -8,8 +8,10 @@ env/
 # Environment
 .env
 
-# Data: raw corpus is public domain but bulky (16 books). Download via script.
-data/corpus/
+# Data: bulk files stay out of git. Only the public-domain Gutenberg
+# books ship in the repo so Streamlit Cloud can build the index.
+data/corpus/*
+!data/corpus/gutenberg-*.txt
 
 # Vector store + index artifacts (rebuilt on first run)
 data/vectorstore/

@@ -18,6 +18,23 @@ if str(ROOT) not in sys.path:
 from app.chain import answer_question
 from app.ingest import main as _ingest_main  # noqa: F401  (triggered on upload)
 
+# ---- Cloud bootstrap -------------------------------------------------------
+# Streamlit Cloud ships no vectorstore (it is gitignored, 143MB). The index
+# must be built once on first boot. Locally the store exists, so this is a
+# no-op. Cached per-process, so it never rebuilds on every rerun.
+BOOTSTRAP_DONE = False
+
+
+def _ensure_index() -> None:
+    global BOOTSTRAP_DONE
+    if BOOTSTRAP_DONE:
+        return
+    vstore = ROOT / "data" / "vectorstore"
+    if not (vstore / "chroma.sqlite3").exists():
+        with st.spinner("Building the vector index for the first time (one minute)... this happens once."):
+            _ingest_main()
+    BOOTSTRAP_DONE = True
+
 # Page config - Linear dark theme
 st.set_page_config(
     page_title="RAG Copilot",
@@ -382,5 +399,6 @@ def main():
 
 
 if __name__ == "__main__":
+    _ensure_index()
     sidebar_documents()
     main()
