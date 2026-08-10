@@ -3,6 +3,8 @@
 Load every book in data/corpus/, chunk the text, embed each chunk,
 and store the chunks in the local Chroma vector store.
 
+Supports: .txt, .pdf, .docx, .pptx
+
 Usage (from the project root, inside the venv):
     env -u PYTHONPATH venv/Scripts/python app/ingest.py
 """
@@ -15,6 +17,23 @@ from dotenv import load_dotenv
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from sentence_transformers import SentenceTransformer
 
+# Optional imports for extra formats
+try:
+    from pypdf import PdfReader
+except ImportError:
+    PdfReader = None
+
+try:
+    from docx import Document as DocxDocument
+except ImportError:
+    DocxDocument = None
+
+try:
+    from pptx import Presentation
+except ImportError:
+    Presentation = None
+
+
 # ---- 1. Config -------------------------------------------------------------
 load_dotenv()
 
@@ -26,16 +45,63 @@ CHUNK_OVERLAP = int(os.getenv("CHUNK_OVERLAP", "100"))
 
 COLLECTION_NAME = "corpus"
 
+SUPPORTED_EXTENSIONS = {".txt", ".pdf", ".docx", ".pptx"}
+
+
+def extract_text(file_path: Path) -> str:
+    """Extract text from supported file formats."""
+    ext = file_path.suffix.lower()
+
+    if ext == ".txt":
+        return file_path.read_text(encoding="utf-8", errors="replace")
+
+    if ext == ".pdf":
+        if PdfReader is None:
+            raise RuntimeError("pypdf not installed. Run: pip install pypdf")
+        reader = PdfReader(str(file_path))
+        text_parts = []
+        for page in reader.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text_parts.append(page_text)
+        return "\n".join(text_parts)
+
+    if ext == ".docx":
+        if DocxDocument is None:
+            raise RuntimeError("python-docx not installed. Run: pip install python-docx")
+        doc = DocxDocument(str(file_path))
+        return "\n".join(p.text for p in doc.paragraphs if p.text)
+
+    if ext == ".pptx":
+        if Presentation is None:
+            raise RuntimeError("python-pptx not installed. Run: pip install python-pptx")
+        prs = Presentation(str(file_path))
+        text_parts = []
+        for slide in prs.slides:
+            for shape in slide.shapes:
+                if shape.has_text_frame:
+                    for para in shape.text_frame.paragraphs:
+                        if para.text:
+                            text_parts.append(para.text)
+        return "\n".join(text_parts)
+
+    raise ValueError(f"Unsupported file extension: {ext}")
+
 
 def main() -> None:
-    # ---- 2. Read the books ---------------------------------------------------
-    book_files = sorted(CORPUS_DIR.glob("*.txt"))
+    # ---- 2. Find all supported files ----------------------------------------
+    book_files = []
+    for ext in SUPPORTED_EXTENSIONS:
+        book_files.extend(CORPUS_DIR.glob(f"*{ext}"))
+    book_files = sorted(book_files)
+
     if not book_files:
         raise SystemExit(
-            f"No .txt files in {CORPUS_DIR}. "
+            f"No supported files in {CORPUS_DIR}. "
+            f"Supported: {', '.join(SUPPORTED_EXTENSIONS)}. "
             "Run scripts/download_corpus.py first."
         )
-    print(f"Found {len(book_files)} books")
+    print(f"Found {len(book_files)} files")
 
     # ---- 3. Load the embedding model -----------------------------------------
     print(f"Loading embedding model: {EMBEDDING_MODEL} ...")
@@ -61,7 +127,11 @@ def main() -> None:
 
     total_chunks = 0
     for book in book_files:
-        text = book.read_text(encoding="utf-8", errors="replace")
+        try:
+            text = extract_text(book)
+        except Exception as e:
+            print(f"  {book.name}: SKIPPED - {e}")
+            continue
 
         # ---- 6. Chunk --------------------------------------------------
         chunks = splitter.split_text(text)

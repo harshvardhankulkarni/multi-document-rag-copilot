@@ -312,22 +312,18 @@ def sidebar_documents():
         unsafe_allow_html=True,
     )
     uploaded = st.sidebar.file_uploader(
-        "Add PDF, DOCX, or TXT",
-        type=["pdf", "docx", "txt"],
+        "Add TXT, PDF, DOCX, or PPTX",
+        type=["txt", "pdf", "docx", "pptx"],
         label_visibility="collapsed",
     )
     if uploaded:
-        # Validate: the ingest pipeline expects plain text corpus files.
-        if not uploaded.name.endswith(".txt"):
-            st.sidebar.warning("Demo accepts .txt. Convert your file to .txt first.")
-        else:
-            if st.sidebar.button("Ingest Document", use_container_width=True):
-                with st.spinner("Ingesting into vector store... this takes a minute."):
-                    save_path = ROOT / "data" / "corpus" / uploaded.name
-                    save_path.write_bytes(uploaded.getvalue())
-                    _ingest_main()
-                st.sidebar.success(f"Ingested {uploaded.name}. Ask a question about it.")
-                st.rerun()
+        if st.sidebar.button("Ingest Document", use_container_width=True):
+            with st.spinner("Ingesting into vector store... this takes a minute."):
+                save_path = ROOT / "data" / "corpus" / uploaded.name
+                save_path.write_bytes(uploaded.getvalue())
+                _ingest_main()
+            st.sidebar.success(f"Ingested {uploaded.name}. Ask a question about it.")
+            st.rerun()
 
     st.sidebar.markdown("---")
     st.sidebar.caption(f"Total: {sum(c for _, _, c in DOCUMENTS):,} chunks • 16 books")

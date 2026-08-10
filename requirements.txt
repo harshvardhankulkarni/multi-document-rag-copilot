@@ -8,6 +8,8 @@ numpy
 pandas
 langchain-text-splitters
 pypdf
+python-docx
+python-pptx
 
 # UI
 streamlit>=1.38
